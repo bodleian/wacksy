@@ -21,36 +21,36 @@ env:
 
 jobs:
 
-  check_rust:
+  check_and_test_rust:
     runs-on: ubuntu-24.04-arm
     steps:
       - name: Checkout directory
         uses: actions/checkout@v7
-        
       - name: Cache dependencies
         uses: Swatinem/rust-cache@v2
-
       - name: Cargo check
         run: cargo check
-
-  test_rust:
-    runs-on: ubuntu-24.04-arm
-    steps:
-      - name: Checkout directory
-        uses: actions/checkout@v7
-        
-      - name: Cache dependencies
-        uses: Swatinem/rust-cache@v2
-      
       - name: Cargo test
         run: cargo test
+
+  verify_msrv:
+    runs-on: ubuntu-24.04-arm
+    steps:
+    - name: Checkout directory
+      uses: actions/checkout@v7
+    - name: Cache dependencies
+      uses: Swatinem/rust-cache@v2
+      
+    - name: Validate MSRV
+      run: |
+       cargo install cargo-msrv --no-default-features
+       cargo msrv --output-format minimal verify
 
   test_zip:
     runs-on: ubuntu-24.04-arm
     steps:
       - name: Checkout directory
         uses: actions/checkout@v7
-        
       - name: Cache dependencies
         uses: Swatinem/rust-cache@v2
       
@@ -64,20 +64,11 @@ jobs:
           unzip -tv tests/output_single_warc.wacz
           unzip -tv tests/output_multiple_warcs.wacz
 
-  verify_msrv:
-    runs-on: ubuntu-24.04-arm
-    steps:
-      - name: Validate MSRV
-        run: |
-          cargo install cargo-msrv --no-default-features
-          cargo msrv --output-format minimal verify
-
   test_wacz:
     runs-on: ubuntu-24.04-arm
     steps:
       - name: Checkout directory
         uses: actions/checkout@v7
-        
       - name: Cache rust dependencies
         uses: Swatinem/rust-cache@v2
       
