@@ -63,7 +63,14 @@ jobs:
         run: |
           unzip -tv tests/output_single_warc.wacz
           unzip -tv tests/output_multiple_warcs.wacz
-          
+
+  verify_msrv:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Validate MSRV
+        run: |
+          cargo install cargo-msrv --no-default-features
+          cargo msrv --output-format minimal verify
 
   test_wacz:
     runs-on: ubuntu-24.04-arm
