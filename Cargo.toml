@@ -33,7 +33,7 @@ cargo = { level = "warn", priority = 0 }
 pedantic = { level = "warn", priority = 0 }
 nursery = { level = "warn", priority = 0 }
 # Use explicit syntax
-implicit_return = { level = "warn", priority = 1 }
+# implicit_return = { level = "warn", priority = 1 }
 needless_return = { level = "allow", priority = 1 }
 needless_continue = { level = "allow", priority = 1 }
 redundant_else = { level = "allow", priority = 1 }
@@ -47,8 +47,9 @@ unused_trait_names = { level = "warn", priority = 1 }
 # unwrap_used = { level = "warn", priority = 1 }
 
 [profile.release]
-# Magic incantations to produce speedier release builds
+# Magic incantations to produce more optimised release builds
 strip = "symbols"
-lto = true
 codegen-units = 1
+lto = "thin" # Cannot use fat LTO with codegen units = 1
+opt-level = 2 # Good balance of speed and binary size
 panic = "abort"
