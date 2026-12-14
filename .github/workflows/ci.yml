@@ -22,7 +22,7 @@ env:
 jobs:
 
   check_and_test_rust:
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-26.04-arm
     steps:
       - name: Checkout directory
         uses: actions/checkout@v7
@@ -34,7 +34,7 @@ jobs:
         run: cargo test
 
   verify_msrv:
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-26.04-arm
     steps:
     - name: Checkout directory
       uses: actions/checkout@v7
@@ -47,7 +47,7 @@ jobs:
        cargo msrv --output-format minimal verify
 
   test_zip:
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-26.04-arm
     steps:
       - name: Checkout directory
         uses: actions/checkout@v7
@@ -65,7 +65,7 @@ jobs:
           unzip -tv tests/output_multiple_warcs.wacz
 
   test_wacz:
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-26.04-arm
     steps:
       - name: Checkout directory
         uses: actions/checkout@v7
