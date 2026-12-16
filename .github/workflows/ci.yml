@@ -24,9 +24,11 @@ jobs:
   check_and_test_rust:
     runs-on: ubuntu-26.04-arm
     steps:
-      - name: Checkout directory
+      - &checkout
+        name: Checkout directory
         uses: actions/checkout@v7
-      - name: Cache dependencies
+      - &cache_dependencies
+        name: Cache dependencies
         uses: Swatinem/rust-cache@v2
       - name: Cargo check
         run: cargo check
@@ -36,53 +38,52 @@ jobs:
   verify_msrv:
     runs-on: ubuntu-26.04-arm
     steps:
-    - name: Checkout directory
-      uses: actions/checkout@v7
-    - name: Cache dependencies
-      uses: Swatinem/rust-cache@v2
-      
-    - name: Validate MSRV
-      run: |
-       cargo install cargo-msrv --no-default-features
-       cargo msrv --output-format minimal verify
+      - *checkout
+      - *cache_dependencies      
+      - name: Validate MSRV
+        run: |
+         cargo install cargo-msrv --no-default-features
+         cargo msrv --output-format minimal verify
 
-  test_zip:
+  create_test_collections:
     runs-on: ubuntu-26.04-arm
     steps:
-      - name: Checkout directory
-        uses: actions/checkout@v7
-      - name: Cache dependencies
-        uses: Swatinem/rust-cache@v2
-      
+      - *checkout
+      - *cache_dependencies
       - name: Create sample WACZ collections
         run: |
           cargo run tests/example.warc.gz --output tests/output_single_warc.wacz
           cargo run tests/example.warc.gz tests/example2.warc.gz --output tests/output_multiple_warcs.wacz
+      - name: Upload test files
+        uses: actions/upload-artifact@v7
+        with:
+          name: test_files
+          path: test/*.wacz
+          compression_level: 0
+      
 
-      - name: Validate wacz file with unzip
+  test_zip:
+    needs: create_test_collections
+    runs-on: ubuntu-26.04-arm
+    steps:
+      - &download_test_files
+        uses: actions/download-artifact@v8
+        with:
+          name: test_files
+      - name: Display structure of downloaded files
+        run: ls -R
+      - name: Validate wacz files with unzip
         run: |
           unzip -tv tests/output_single_warc.wacz
           unzip -tv tests/output_multiple_warcs.wacz
 
   test_wacz:
+    needs: create_test_collections
     runs-on: ubuntu-26.04-arm
     steps:
-      - name: Checkout directory
-        uses: actions/checkout@v7
-      - name: Cache rust dependencies
-        uses: Swatinem/rust-cache@v2
-      
-      - name: Create sample WACZ collections
-        run: |
-          cargo run tests/example.warc.gz --output tests/output_single_warc.wacz
-          cargo run tests/example.warc.gz tests/example2.warc.gz --output tests/output_multiple_warcs.wacz
-
-      - name: Setup py-wacz
-        uses: actions/setup-python@v7
-        with:
-          python-version: '3.x'
-      - run: pip install wacz
-
+      - *download_test_files
+      - name: Install py-wacz
+        run: pip install wacz
       - name: Validate wacz file with py-wacz
         run: |
           wacz validate -f tests/output_single_warc.wacz
