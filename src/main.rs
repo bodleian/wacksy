@@ -1,11 +1,11 @@
 use std::{env, error::Error, path::Path};
+use std::ffi::OsString;
 use wacksy::WACZ;
 fn main() -> Result<(), Box<dyn Error>> {
-    let raw_args: Vec<_> = env::args_os().skip(1).collect();
+    let raw_args: Vec<OsString> = env::args_os().skip(1).collect();
 
-    // This argument parsing is a bit gnarly, could definitely
-    // be refactored to be easier to read
-    #[allow(clippy::implicit_return)]
+    // This argument parsing is very gnarly and
+    // could be refactored to be easier to read
     let output_path = raw_args
         .windows(2)
         .find(|w| w[0] == "--output")
@@ -13,14 +13,14 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     let mut skip_next = false;
 
-    let warc_args: Vec<_> = raw_args
+    let warc_args: Vec<&OsString> = raw_args
         .iter()
-        .filter(|a| {
+        .filter(|flag| {
             if skip_next {
                 skip_next = false;
                 return false;
             }
-            if *a == "--output" {
+            if *flag == "--output" {
                 skip_next = true;
                 return false;
             }
@@ -28,9 +28,14 @@ fn main() -> Result<(), Box<dyn Error>> {
         })
         .collect();
 
-    if warc_args.is_empty() {
+    // This is bad argument parsing
+    if *warc_args[0] == "--version" {
+        let wacksy_version = env!("CARGO_PKG_VERSION");
+        println!("{wacksy_version}");
+        return Ok(())
+    } else if warc_args.is_empty() {
+        // This also returns a WarcFileError, which is wrong
         eprintln!("Usage: wacksy <file.warc.gz> [--output out.wacz]");
-        return Ok(());
     }
 
     // Map arguments to Path types
