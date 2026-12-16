@@ -1,11 +1,8 @@
-name: Continuous Deployment
+name: Release new version
 
-# Run this on creation of a new tag
+# Run this manually
 on:
   workflow_dispatch:
-  push:
-    tags:
-      - '*' 
 
 env:
   CARGO_INCREMENTAL: 0
