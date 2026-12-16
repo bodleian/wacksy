@@ -25,7 +25,7 @@ jobs:
       uses: ./.github/workflows/audit.yml
 
   unix-builds:
-    needs: [tests] # Only run if tests complete
+    needs: tests # Only run if tests complete
     name: ${{ matrix.target }}
     if: github.repository_owner == 'bodleian'
     runs-on: ${{ matrix.os }}
@@ -61,7 +61,7 @@ jobs:
           archive: false
 
   windows-builds:
-    needs: [tests] # Only run if tests complete
+    needs: tests # Only run if tests complete
     name: ${{ matrix.target }}
     if: github.repository_owner == 'bodleian'
     runs-on: ${{ matrix.os }}
