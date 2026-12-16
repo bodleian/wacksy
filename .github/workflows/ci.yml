@@ -1,13 +1,13 @@
 name: "Continuous Improvement"
 
 on:
+  workflow_call:
   push:
     branches:
     - main
     paths:
     - '**.rs'
     - 'Cargo.toml'
-    
   pull_request:
     branches:
     - "main"

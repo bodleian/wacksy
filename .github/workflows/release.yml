@@ -17,7 +17,15 @@ defaults:
     shell: bash
 
 jobs:
+  # Run tests before releasing
+  tests:
+    - name: Run CI
+      uses: ./.github/workflows/ci.yml
+    - name: Run audit
+      uses: ./.github/workflows/audit.yml
+
   unix-builds:
+    needs: [tests] # Only run if tests complete
     name: ${{ matrix.target }}
     if: github.repository_owner == 'bodleian'
     runs-on: ${{ matrix.os }}
@@ -45,22 +53,37 @@ jobs:
       - name: Build release
         run: cargo build --release
       - name: Wrap the build in a tarball
-        run: tar -C target/release/ -czvf ${{ matrix.target }}.tar.gz wacksy
+        run: tar -C target/release/ -czf ${{ matrix.target }}.tar.gz wacksy
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.target }}
           path: ${{ matrix.target }}.tar.gz
           archive: false
 
-
-
-
-      # - run: echo "RUSTFLAGS=${RUSTFLAGS} -C target-feature=+crt-static" >> "${GITHUB_ENV}"
-      #   if: endsWith(matrix.target, 'windows-msvc')
-
-      #     # Windows x86
-      #     - target: x86_64-pc-windows-msvc
-      #       os: windows-2025
-      #     # Windows ARM
-      #     - target: aarch64-pc-windows-msvc
-      #       os: windows-11-arm
+  windows-builds:
+    needs: [tests] # Only run if tests complete
+    name: ${{ matrix.target }}
+    if: github.repository_owner == 'bodleian'
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
+    strategy:
+      matrix:
+        include:
+          # Windows x86
+          - target: x86_64-pc-windows-msvc
+            os: windows-2025
+          # Windows ARM
+          - target: aarch64-pc-windows-msvc
+            os: windows-11-arm
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+      - name: Build release
+        run: cargo build -C target-feature=+crt-static --release
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.target }}
+          path: target\release\wacksy
+          compression-level: 9
