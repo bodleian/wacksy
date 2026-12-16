@@ -11,7 +11,6 @@ env:
   CARGO_TERM_COLOR: always
   RUST_BACKTRACE: 1
   RUSTFLAGS: -D warnings
-  RUSTUP_MAX_RETRIES: 10
 
 defaults:
   run:
@@ -27,45 +26,35 @@ jobs:
     strategy:
       matrix:
         include:
+          # Linux ARM
           - target: aarch64-unknown-linux-gnu
-            os: ubuntu-24.04
-          - target: aarch64-unknown-linux-musl
-            os: ubuntu-24.04
-          - target: aarch64-apple-darwin
-            os: macos-14
-          - target: aarch64-pc-windows-msvc
-            os: windows-2022
+            os: ubuntu-26.04-arm
+          # Linux x86
           - target: x86_64-unknown-linux-gnu
-            os: ubuntu-24.04
-          - target: x86_64-unknown-linux-musl
-            os: ubuntu-24.04
+            os: ubuntu-26.04
+          # Apple ARM
+          - target: aarch64-apple-darwin
+            os: macos-26
+          # Apple x86
+          - target: x86_64-apple-darwin
+            os: macos-26-intel
+          # Windows x86
           - target: x86_64-pc-windows-msvc
-            os: windows-2022
-          - target: x86_64-unknown-freebsd
-            os: ubuntu-24.04
+            os: windows-2025
+          # Windows ARM
+          - target: aarch64-pc-windows-msvc
+            os: windows-11-arm
     timeout-minutes: 60
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-      - uses: taiki-e/setup-cross-toolchain-action@v1
-        with:
-          target: ${{ matrix.target }}
-        if: startsWith(matrix.os, 'ubuntu') && !contains(matrix.target, '-musl')
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: cross
-        if: contains(matrix.target, '-musl')
+      - name: Build release for each platform
+        run: cargo build --release
+        # 
       - run: echo "RUSTFLAGS=${RUSTFLAGS} -C target-feature=+crt-static" >> "${GITHUB_ENV}"
         if: endsWith(matrix.target, 'windows-msvc')
-      - uses: taiki-e/upload-rust-binary-action@v1
+      - uses: actions/upload-artifact@v7
         with:
-          bin: wacksy
-          target: ${{ matrix.target }}
-          tar: all
-          zip: windows
-          token: ${{ secrets.GITHUB_TOKEN }}
-          ref: refs/tags/v0.3.4
+          name: ${{ matrix.target }}
+          path: target/release/wacksy
+          compression-level: 9
