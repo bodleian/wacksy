@@ -70,12 +70,10 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: test_files
-      - name: Display structure of downloaded files
-        run: ls -R
       - name: Validate wacz files with unzip
         run: |
-          unzip -tv tests/output_single_warc.wacz
-          unzip -tv tests/output_multiple_warcs.wacz
+          unzip -tv output_single_warc.wacz
+          unzip -tv output_multiple_warcs.wacz
 
   test_wacz:
     needs: create_test_collections
@@ -86,5 +84,5 @@ jobs:
         run: pip install wacz
       - name: Validate wacz file with py-wacz
         run: |
-          wacz validate -f tests/output_single_warc.wacz
-          wacz validate -f tests/output_multiple_warcs.wacz
+          wacz validate -f output_single_warc.wacz
+          wacz validate -f output_multiple_warcs.wacz
