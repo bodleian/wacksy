@@ -17,7 +17,7 @@ defaults:
     shell: bash
 
 jobs:
-  upload-assets:
+  unix-builds:
     name: ${{ matrix.target }}
     if: github.repository_owner == 'bodleian'
     runs-on: ${{ matrix.os }}
@@ -38,23 +38,29 @@ jobs:
           # Apple x86
           - target: x86_64-apple-darwin
             os: macos-26-intel
-          # Windows x86
-          - target: x86_64-pc-windows-msvc
-            os: windows-2025
-          # Windows ARM
-          - target: aarch64-pc-windows-msvc
-            os: windows-11-arm
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
-      - name: Build release for each platform
+      - name: Build release
         run: cargo build --release
-        # 
-      - run: echo "RUSTFLAGS=${RUSTFLAGS} -C target-feature=+crt-static" >> "${GITHUB_ENV}"
-        if: endsWith(matrix.target, 'windows-msvc')
+      - name: Wrap the build in a tarball
+        run: tar -C target/release/ -czvf ${{ matrix.target }}.tar.gz wacksy
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.target }}
-          path: target/release/wacksy
-          compression-level: 9
+          path: ${{ matrix.target }}.tar.gz
+          archive: false
+
+
+
+
+      # - run: echo "RUSTFLAGS=${RUSTFLAGS} -C target-feature=+crt-static" >> "${GITHUB_ENV}"
+      #   if: endsWith(matrix.target, 'windows-msvc')
+
+      #     # Windows x86
+      #     - target: x86_64-pc-windows-msvc
+      #       os: windows-2025
+      #     # Windows ARM
+      #     - target: aarch64-pc-windows-msvc
+      #       os: windows-11-arm
