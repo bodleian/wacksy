@@ -19,10 +19,11 @@ defaults:
 jobs:
   # Run tests before releasing
   tests:
-    - name: Run CI
-      uses: ./.github/workflows/ci.yml
-    - name: Run audit
-      uses: ./.github/workflows/audit.yml
+    steps:
+      - name: Run CI
+        uses: ./.github/workflows/ci.yml
+      - name: Run audit
+        uses: ./.github/workflows/audit.yml
 
   unix-builds:
     needs: tests # Only run if tests complete
