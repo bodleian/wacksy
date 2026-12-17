@@ -59,7 +59,7 @@ jobs:
         with:
           name: test_files
           path: tests/*.wacz
-          compression_level: 0
+          compression-level: 0
       
 
   test_zip:
