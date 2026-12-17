@@ -77,8 +77,10 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+      - name: Add Windows-specific rust flags
+        run: echo "RUSTFLAGS=${RUSTFLAGS} -C target-feature=+crt-static" >> "${GITHUB_ENV}"
       - name: Build release
-        run: cargo build -C target-feature=+crt-static --release
+        run: cargo build --release
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.target }}
