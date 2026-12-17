@@ -21,11 +21,23 @@ jobs:
   tests:
     uses: ./.github/workflows/ci.yml
 
-  unix-builds:
+  get_version:
     needs: tests # Only run if tests complete
+    runs-on: ubuntu-26.04-arm
+    steps:
+      - &checkout_src
+      - name: Checkout src directory
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: 'src'
+      - name: Write Wacksy version to workflow variable
+        run: echo WACKSY_VERSION=$(cargo run --version) >> "$GITHUB_ENV"
+
+  unix-builds:
+    needs: get_version
     name: ${{ matrix.target }}
     if: github.repository_owner == 'bodleian'
-    runs-on: ${{ matrix.os }}
+    runs-on: ${ matrix.os }}
     permissions:
       contents: write
     strategy:
@@ -45,20 +57,19 @@ jobs:
             os: macos-26-intel
     timeout-minutes: 30
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
+      - *checkout_src
       - name: Build release
         run: cargo build --release
-      - name: Wrap the build in a tarball
+      - name: Tar up the release
         run: tar -C target/release/ -czf ${{ matrix.target }}.tar.gz wacksy
       - uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.target }}
-          path: ${{ matrix.target }}.tar.gz
-          archive: false
+          name: wacksy-${{ env.WACKSY_VERSION }}-${{ matrix.target }}
+          path: wacksy-${{ env.WACKSY_VERSION }}-${{ matrix.target }}.tar.gz
+          archive: false # The build is already tagzipped
 
   windows-builds:
-    needs: tests # Only run if tests complete
+    needs: get_version
     name: ${{ matrix.target }}
     if: github.repository_owner == 'bodleian'
     runs-on: ${{ matrix.os }}
@@ -75,14 +86,11 @@ jobs:
             os: windows-11-arm
     timeout-minutes: 30
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-      - name: Add Windows-specific rust flags
-        run: echo "RUSTFLAGS=${RUSTFLAGS} -C target-feature=+crt-static" >> "${GITHUB_ENV}"
-      - name: Build release
-        run: cargo build --release
+      - *checkout_src
+      - name: Build release with Windows specific flags
+        run: RUSTFLAGS="${RUSTFLAGS} -C target-feature=+crt-static" cargo build --release
       - uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.target }}
-          path: target/release/wacksy.exe
+          name: wacksy-${{ env.WACKSY_VERSION }}-${{ matrix.target }}
+          path: target\release\wacksy.exe
           compression-level: 9
