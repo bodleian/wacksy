@@ -69,7 +69,7 @@ jobs:
       - name: Build release
         run: cargo build --release
       - name: Tar up the release
-        run: tar -C target/release/ -czf ${{ matrix.target }}.tar.gz wacksy
+        run: tar -C target/release/ -czf wacksy-${{ needs.get_version.outputs.wacksy_version }}-${{ matrix.target }}.tar.gz wacksy
       - name: Upload builds
         uses: actions/upload-artifact@v7
         with:
