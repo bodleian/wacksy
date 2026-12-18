@@ -107,7 +107,7 @@ jobs:
 
   test_publish_crate:
     needs: [windows-builds, unix-builds]
-    runs-on: ubuntu-slim
+    runs-on: ubuntu-26.04-arm
     steps:
       - *checkout
       - name: Test publishing to crates.io
@@ -117,7 +117,7 @@ jobs:
 
   publish_crate:
     needs: test_publish_crate
-    runs-on: ubuntu-slim
+    runs-on: ubuntu-26.04-arm
     steps:
       - *checkout
       - name: Publish to crates.io
