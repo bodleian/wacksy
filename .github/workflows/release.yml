@@ -4,6 +4,9 @@ name: Release new version
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 env:
   CARGO_INCREMENTAL: 0
   CARGO_NET_GIT_FETCH_WITH_CLI: true
@@ -25,11 +28,9 @@ jobs:
     needs: tests # Only run if tests complete
     runs-on: ubuntu-26.04-arm
     steps:
-      - &checkout_src
-      - name: Checkout src directory
+      - &checkout
+        name: Checkout repository
         uses: actions/checkout@v7
-        with:
-          sparse-checkout: 'src'
       - name: Write Wacksy version to workflow variable
         run: echo WACKSY_VERSION=$(cargo run --version) >> "$GITHUB_ENV"
 
@@ -57,12 +58,13 @@ jobs:
             os: macos-26-intel
     timeout-minutes: 30
     steps:
-      - *checkout_src
+      - *checkout
       - name: Build release
         run: cargo build --release
       - name: Tar up the release
         run: tar -C target/release/ -czf ${{ matrix.target }}.tar.gz wacksy
-      - uses: actions/upload-artifact@v7
+      - name: Upload builds
+        uses: actions/upload-artifact@v7
         with:
           name: wacksy-${{ env.WACKSY_VERSION }}-${{ matrix.target }}
           path: wacksy-${{ env.WACKSY_VERSION }}-${{ matrix.target }}.tar.gz
@@ -86,11 +88,51 @@ jobs:
             os: windows-11-arm
     timeout-minutes: 30
     steps:
-      - *checkout_src
+      - *checkout
       - name: Build release with Windows specific flags
         run: RUSTFLAGS="${RUSTFLAGS} -C target-feature=+crt-static" cargo build --release
-      - uses: actions/upload-artifact@v7
+      - name: Upload builds
+        uses: actions/upload-artifact@v7
         with:
           name: wacksy-${{ env.WACKSY_VERSION }}-${{ matrix.target }}
           path: target\release\wacksy.exe
           compression-level: 9
+
+  test_publish_crate:
+    needs: [windows-builds, unix-builds]
+    runs-on: ubuntu-slim
+    steps:
+      - *checkout
+      - name: Test publishing to crates.io
+        run: cargo publish --dry-run
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+
+  publish_crate:
+    needs: test_publish_crate
+    runs-on: ubuntu-slim
+    steps:
+      - *checkout
+      - name: Publish to crates.io
+        run: cargo publish
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+
+  create_draft_release:
+    needs: test_publish_crate
+    runs-on: ubuntu-slim
+    steps:
+      - *checkout
+      - name: Download builds
+        uses: actions/download-artifact@v8
+        with:
+          path: builds
+          pattern: wacksy-*
+          merge-multiple: true
+      - name: Publish draft release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: "v${{ env.WACKSY_VERSION }}"
+          working_directory: builds
+          files: wacksy-*
+          draft: true
