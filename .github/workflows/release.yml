@@ -31,14 +31,18 @@ jobs:
       - &checkout
         name: Checkout repository
         uses: actions/checkout@v7
+      - name: Build wacksy
+        run: cargo build
       - name: Write Wacksy version to workflow variable
-        run: echo WACKSY_VERSION=$(cargo run -- --version) >> "$GITHUB_ENV"
+        run: |
+          echo WACKSY_VERSION=$(target/debug/wacksy --version) >> "$GITHUB_ENV"
+          echo "Wacksy version is ${{ env.WACKSY_VERSION }}"
 
   unix-builds:
     needs: get_version
     name: ${{ matrix.target }}
     if: github.repository_owner == 'bodleian'
-    runs-on: ${ matrix.os }}
+    runs-on: ${{ matrix.os }}
     permissions:
       contents: write
     strategy:
