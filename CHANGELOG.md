@@ -7,6 +7,52 @@ and this project (loosely) adheres to [Semantic Versioning](https://semver.org/s
 
 ## [Unreleased]
 
+## [0.5.0](https://github.com/bodleian/wacksy/compare/v0.4.3..0.5.0) - 2026-12-18
+
+The main thing in this release is a simplification and enhancement of the release process itself.
+Previous releases involved a fairly stressful game of 'will it build?' which you can see from the hasty spattering of patch versions accompanying every minor release.
+If all goes well on this one, I can hit go just before getting on a plane for a relaxing winter holiday in Tenerife.
+
+This release includes builds for the following targets:
+
+- GNU/Linux x86 with GCC
+- GNU/Linux ARM with GCC
+- MacOS x86
+- MacOS ARM
+- Windows x86
+- Windows ARM
+
+### Added
+
+I added a version number flag to the CLI, which you can use with `--version`.
+This isn't documented properly yet.
+The argument parsing code is not very well structured, and could do with some refactoring.
+
+### Dependencies
+
+I [updated the dev-dependency](https://github.com/bodleian/wacksy/commit/1cc86903010046c7147a993a43e96a09870a431e) on [serde-json](https://crates.io/crates/serde_json) to 1.0.157,
+spurned into action by several
+[alarming](https://rustsec.org/advisories/RUSTSEC-2026-0650)
+[RUSTSEC](https://rustsec.org/advisories/RUSTSEC-2026-0659)
+[advisories](https://rustsec.org/advisories/RUSTSEC-2026-0649) which I received around 6:30 on a Saturday morning.
+Thankfully this was not actually a security problem, just a dependency resolution issue.
+
+### Other
+
+I removed Cargo shear ([#119](https://github.com/bodleian/wacksy/issues/119)),
+because this check is now more or less integrated into Cargo itself.
+
+The time parsing code has been refactored so as to parse an entire timestamp in one go,
+returning either success or failure on the whole thing.
+This is conceptually neater than incremental errors on each part of the timestamp.
+
+I also decided to [store months as a non-zero integer](https://github.com/bodleian/wacksy/issues/115).
+After all, months can only be numbers 1-12, so this is an obvious optimisation.
+I'm less enthusiastic about this now because it makes the datetime struct more difficult to handle.
+The extra hassle probably outweighs the benefits,
+there's no functional difference for users,
+and I'll probably revert this change in future.
+
 ## [0.4.3](https://github.com/bodleian/wacksy/compare/v0.3.4..v0.4.3) - 2026-09-05
 
 The main thing in this release is I wrote a custom datetime formatter in `src/time.rs` to replace the Chrono library. Chrono was only used in two places and it felt wasteful to vendor the [timezone database](https://crates.io/crates/iana-time-zone) considering I only need timestamps in UTC. This reduces the (GNU/Linux x86) binary size by 7%, and removing one more dependency makes this slightly more portable. Without measuring anything, it's very likely my datetime calculation is slower than chrono. It was fun to write though.
