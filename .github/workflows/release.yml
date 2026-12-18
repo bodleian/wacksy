@@ -32,7 +32,7 @@ jobs:
         name: Checkout repository
         uses: actions/checkout@v7
       - name: Write Wacksy version to workflow variable
-        run: echo WACKSY_VERSION=$(cargo run --version) >> "$GITHUB_ENV"
+        run: echo WACKSY_VERSION=$(cargo run -- --version) >> "$GITHUB_ENV"
 
   unix-builds:
     needs: get_version
