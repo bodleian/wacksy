@@ -27,16 +27,19 @@ jobs:
   get_version:
     needs: tests # Only run if tests complete
     runs-on: ubuntu-26.04-arm
+    outputs:
+      wacksy_version: ${{ steps.wacksy_version.outputs.version }}
     steps:
       - &checkout
         name: Checkout repository
         uses: actions/checkout@v7
       - name: Build wacksy
         run: cargo build
-      - name: Write Wacksy version to workflow variable
+      - name: Write Wacksy version to job output
+        id: wacksy_version
         run: |
-          echo WACKSY_VERSION=$(target/debug/wacksy --version) >> "$GITHUB_ENV"
-          echo "Wacksy version is ${{ env.WACKSY_VERSION }}"
+          echo "wacksy version is $(target/debug/wacksy --version)"
+          echo "version=$(target/debug/wacksy --version)" >> "$GITHUB_OUTPUT"
 
   unix-builds:
     needs: get_version
@@ -70,8 +73,8 @@ jobs:
       - name: Upload builds
         uses: actions/upload-artifact@v7
         with:
-          name: wacksy-${{ env.WACKSY_VERSION }}-${{ matrix.target }}
-          path: wacksy-${{ env.WACKSY_VERSION }}-${{ matrix.target }}.tar.gz
+          name: wacksy-${{ needs.get_version.outputs.wacksy_version }}-${{ matrix.target }}
+          path: wacksy-${{ needs.get_version.outputs.wacksy_version }}-${{ matrix.target }}.tar.gz
           archive: false # The build is already tagzipped
 
   windows-builds:
@@ -98,7 +101,7 @@ jobs:
       - name: Upload builds
         uses: actions/upload-artifact@v7
         with:
-          name: wacksy-${{ env.WACKSY_VERSION }}-${{ matrix.target }}
+          name: wacksy-${{ needs.get_version.outputs.wacksy_version }}-${{ matrix.target }}
           path: target\release\wacksy.exe
           compression-level: 9
 
@@ -123,7 +126,7 @@ jobs:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
 
   create_draft_release:
-    needs: test_publish_crate
+    needs: [get_version, test_publish_crate]
     runs-on: ubuntu-slim
     steps:
       - *checkout
@@ -136,7 +139,7 @@ jobs:
       - name: Publish draft release
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: "v${{ env.WACKSY_VERSION }}"
+          tag_name: "v${{ needs.get_version.outputs.wacksy_version }}"
           working_directory: builds
           files: wacksy-*
           draft: true
